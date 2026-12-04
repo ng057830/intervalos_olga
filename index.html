@@ -27,8 +27,11 @@
         <button class="tab-btn" data-tab="zt" role="tab" aria-selected="false">
           ⚖️ 3. ¿t o Z?
         </button>
+        <button class="tab-btn" data-tab="size" role="tab" aria-selected="false">
+          📏 4. Tamaño Ideal (n)
+        </button>
         <button class="tab-btn" data-tab="pop" role="tab" aria-selected="false">
-          🏢 4. Población (50 000)
+          🏢 5. Población (50 000)
         </button>
       </nav>
     </header>
@@ -83,13 +86,12 @@
         </div>
 
         <div class="control-group">
-          <span class="ctrl-label">Muestra:</span>
-          <select id="select-n" aria-label="Tamaño de muestra">
-            <option value="15">n = 15</option>
-            <option value="25" selected>n = 25</option>
-            <option value="30">n = 30</option>
-            <option value="60">n = 60</option>
-          </select>
+          <span class="ctrl-label">n =</span>
+          <input type="number" id="input-n" class="input-n-num" min="3" max="500" step="1" value="25" aria-label="Tamaño de muestra">
+          <div class="pill-group" id="n-quick-pills">
+            <button type="button" class="pill-btn active" data-npill="25">25</button>
+            <button type="button" class="pill-btn" data-npill="64">64 (ideal)</button>
+          </div>
         </div>
 
         <div class="control-actions">
@@ -353,7 +355,49 @@
     </section>
 
     <!-- ==========================================
-         VISTA 4: POBLACIÓN DE 50 000 EMPLEADOS
+         VISTA 4: TAMAÑO MUESTRAL IDEAL
+         ========================================== -->
+    <section id="view-size" class="view">
+      <div class="card">
+        <div class="card-header">
+          <h2>Tamaño Muestral Ideal</h2>
+          <div class="header-tools">
+            <button type="button" class="chip-toggle" id="btn-use-sample-s">📥 Usar s de la muestra actual</button>
+            <button type="button" class="btn btn-fast" id="btn-apply-ideal-n">🎯 Simular con n = 64</button>
+          </div>
+        </div>
+
+        <div class="size-controls">
+          <div class="size-field">
+            <div class="mini-label">Significación (\(\alpha\))</div>
+            <div class="pill-group" id="size-alpha-pills">
+              <button type="button" class="pill-btn" data-salpha="0.10">0,10</button>
+              <button type="button" class="pill-btn active" data-salpha="0.05">0,05</button>
+              <button type="button" class="pill-btn" data-salpha="0.01">0,01</button>
+            </div>
+          </div>
+
+          <div class="size-field">
+            <label class="mini-label" for="in-size-s">Desviación piloto (\(s\))</label>
+            <input type="number" id="in-size-s" class="size-num" step="0.01" min="0.5" max="50" value="12.21">
+          </div>
+
+          <div class="size-field">
+            <label class="mini-label" for="in-size-e">Error máximo (\(E\))</label>
+            <input type="number" id="in-size-e" class="size-num" step="0.1" min="0.5" max="20" value="3">
+          </div>
+        </div>
+
+        <div class="size-equation-box" id="size-equation-box"></div>
+
+        <div class="svg-wrap">
+          <svg id="svg-sample-size" viewBox="0 0 860 250" role="img" aria-label="Curva de margen de error según tamaño muestral"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VISTA 5: POBLACIÓN DE 50 000 EMPLEADOS
          ========================================== -->
     <section id="view-pop" class="view">
       <div class="card">

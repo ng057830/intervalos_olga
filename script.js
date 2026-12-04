@@ -29,6 +29,12 @@ const state = {
   ztChoice: 't',
   ztSampleN: 25,
 
+  // Vista 4 (Tamaño muestral ideal)
+  sizeAlpha: 0.05,
+  sizeS: 12.21,
+  sizeE: 3,
+  idealN: 64,
+
   // Semilla para generar poblaciones reproducibles y realistas
   seedCounter: 1
 };
@@ -373,6 +379,7 @@ function updateAllViews() {
   renderHistorySVG();
   renderBellSVG();
   renderZTCompareSVG();
+  renderSampleSizeView();
   renderPopulationSVG();
 }
 
@@ -1078,6 +1085,120 @@ function updateDecisionSummary() {
 }
 
 /* =========================================================
+   VISTA 4: TAMAÑO MUESTRAL IDEAL (CURVA Y FÓRMULA KATEX)
+   ========================================================= */
+
+function renderSampleSizeView() {
+  const eqBox = document.getElementById('size-equation-box');
+  const svg = document.getElementById('svg-sample-size');
+  const btnApply = document.getElementById('btn-apply-ideal-n');
+  if (!eqBox || !svg) return;
+
+  const alpha = state.sizeAlpha;
+  const s = Math.max(0.5, state.sizeS || 12.21);
+  const E = Math.max(0.2, state.sizeE || 3);
+
+  // Valor estándar de tabla redondeado a 2 decimales para coincidir con el cuaderno (ej. 1,96)
+  const zRaw = normalInv(1 - alpha / 2);
+  const z = Math.round(zRaw * 100) / 100;
+  const rawN = Math.pow((z * s) / E, 2);
+  const idealN = Math.max(3, Math.ceil(rawN));
+  state.idealN = idealN;
+
+  if (btnApply) {
+    btnApply.textContent = `🎯 Simular con n = ${idealN}`;
+  }
+
+  const fz = fmt(z, 2).replace(',', '{,}');
+  const fs = fmt(s, 2).replace(',', '{,}');
+  const fe = fmt(E, E % 1 === 0 ? 0 : 2).replace(',', '{,}');
+  const fraw = fmt(rawN, 2).replace(',', '{,}');
+
+  const tex =
+    `n \\ge \\left(\\frac{z_{\\alpha/2} \\cdot s}{E}\\right)^2 = ` +
+    `\\left(\\frac{${fz} \\cdot ${fs}}{${fe}}\\right)^2 = ${fraw}` +
+    `\\quad \\Longrightarrow \\quad \\mathbf{n = ${idealN}}`;
+  renderTexInto(eqBox, tex, true);
+
+  // Gráfico dinámico E(n) = z * s / sqrt(n)
+  const W = 860, H = 250;
+  const padL = 62, padR = 45, topY = 26, baseY = 205;
+  const plotW = W - padL - padR;
+  const plotH = baseY - topY;
+
+  const minN = 10;
+  const maxN = Math.max(140, Math.ceil((idealN * 1.6) / 10) * 10);
+  const errAt = (nVal) => (z * s) / Math.sqrt(nVal);
+  const maxErr = Math.max(errAt(minN) * 1.08, E * 1.4);
+
+  const xScale = (nVal) => padL + ((nVal - minN) / (maxN - minN)) * plotW;
+  const yScale = (eVal) => baseY - (Math.min(maxErr, eVal) / maxErr) * plotH;
+
+  let curveD = '';
+  for (let i = 0; i <= 120; i++) {
+    const nv = minN + ((maxN - minN) * i) / 120;
+    curveD += (i === 0 ? 'M ' : ' L ') + `${xScale(nv).toFixed(1)} ${yScale(errAt(nv)).toFixed(1)}`;
+  }
+
+  const yTargetE = yScale(E);
+  const xIdeal = xScale(Math.min(maxN, idealN));
+  const yIdeal = yScale(errAt(idealN));
+
+  // Punto comparativo n = 25
+  const x25 = xScale(25);
+  const e25 = errAt(25);
+  const y25 = yScale(e25);
+
+  let ticksX = '';
+  const stepN = maxN <= 160 ? 20 : 50;
+  for (let nv = 20; nv <= maxN; nv += stepN) {
+    const tx = xScale(nv);
+    ticksX += `
+      <line x1="${tx}" y1="${baseY}" x2="${tx}" y2="${baseY + 6}" stroke="#64748B" stroke-width="1.3"/>
+      <text x="${tx}" y="${baseY + 21}" text-anchor="middle" font-size="12" fill="#475569">${nv}</text>`;
+  }
+
+  svg.innerHTML = `
+    <rect x="0" y="0" width="${W}" height="${H}" fill="#FCFBF9"/>
+
+    <!-- Meta de error máximo E -->
+    <line x1="${padL}" y1="${yTargetE}" x2="${W - padR}" y2="${yTargetE}" stroke="#16794B" stroke-width="2" stroke-dasharray="6,4"/>
+    <text x="${W - padR - 6}" y="${yTargetE - 7}" text-anchor="end" font-size="12" font-weight="700" fill="#16794B">
+      Meta E = ± ${fmt(E, E % 1 === 0 ? 0 : 2)}
+    </text>
+
+    <!-- Curva E(n) -->
+    <path d="${curveD}" fill="none" stroke="#1D5B9B" stroke-width="3"/>
+
+    <!-- Referencia n = 25 -->
+    <line x1="${x25}" y1="${y25}" x2="${x25}" y2="${baseY}" stroke="#D97706" stroke-width="1.8" stroke-dasharray="4,3"/>
+    <circle cx="${x25}" cy="${y25}" r="5.5" fill="#D97706" stroke="#FFF" stroke-width="2"/>
+    <text x="${x25 + 8}" y="${y25 - 8}" font-size="12" font-weight="700" fill="#B45309">
+      n = 25 (E = ±${fmt(e25, 2)})
+    </text>
+
+    <!-- Punto ideal n -->
+    <line x1="${xIdeal}" y1="${yIdeal}" x2="${xIdeal}" y2="${baseY}" stroke="#5B3FA8" stroke-width="2.4" stroke-dasharray="5,3"/>
+    <circle cx="${xIdeal}" cy="${yIdeal}" r="7" fill="#5B3FA8" stroke="#FFF" stroke-width="2.2"/>
+    <rect x="${xIdeal - 54}" y="${Math.max(8, yIdeal - 34)}" width="108" height="24" rx="12" fill="#5B3FA8"/>
+    <text x="${xIdeal}" y="${Math.max(24, yIdeal - 18)}" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">
+      Ideal: n = ${idealN}
+    </text>
+
+    <!-- Ejes -->
+    <line x1="${padL}" y1="${topY}" x2="${padL}" y2="${baseY}" stroke="#64748B" stroke-width="1.6"/>
+    <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="#64748B" stroke-width="1.6"/>
+    ${ticksX}
+    <text x="${W / 2}" y="242" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">
+      Tamaño de muestra (n)
+    </text>
+    <text x="18" y="${(topY + baseY) / 2}" transform="rotate(-90 18 ${(topY + baseY) / 2})" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">
+      Margen de error (E)
+    </text>
+  `;
+}
+
+/* =========================================================
    EVENTOS E INTERACTIVIDAD
    ========================================================= */
 
@@ -1160,11 +1281,68 @@ function initEvents() {
     });
   });
 
-  // Selector de tamaño de muestra n
-  document.getElementById('select-n').addEventListener('change', (e) => {
-    state.sampleSize = Number(e.target.value);
+  // Selector e input numérico de tamaño de muestra n
+  const inputN = document.getElementById('input-n');
+  function applySampleSize(newN) {
+    const clamped = Math.max(3, Math.min(500, Math.round(newN || 25)));
+    state.sampleSize = clamped;
+    inputN.value = String(clamped);
+    document.querySelectorAll('#n-quick-pills .pill-btn').forEach((b) => {
+      b.classList.toggle('active', Number(b.getAttribute('data-npill')) === clamped);
+    });
     updateAllViews();
     updateDecisionSummary();
+  }
+
+  inputN.addEventListener('change', (e) => applySampleSize(Number(e.target.value)));
+
+  document.querySelectorAll('#n-quick-pills .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => applySampleSize(Number(btn.getAttribute('data-npill'))));
+  });
+
+  // Controles de Vista 4 (Tamaño muestral ideal)
+  document.querySelectorAll('#size-alpha-pills .pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#size-alpha-pills .pill-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      state.sizeAlpha = Number(btn.getAttribute('data-salpha'));
+      renderSampleSizeView();
+    });
+  });
+
+  document.getElementById('in-size-s').addEventListener('input', (e) => {
+    state.sizeS = parseFloat(e.target.value) || 12.21;
+    renderSampleSizeView();
+  });
+
+  document.getElementById('in-size-e').addEventListener('input', (e) => {
+    state.sizeE = parseFloat(e.target.value) || 3;
+    renderSampleSizeView();
+  });
+
+  document.getElementById('btn-use-sample-s').addEventListener('click', () => {
+    if (state.currentSample) {
+      const sRounded = Math.round(state.currentSample.sd * 100) / 100;
+      state.sizeS = sRounded;
+      document.getElementById('in-size-s').value = String(sRounded);
+      renderSampleSizeView();
+    }
+  });
+
+  document.getElementById('btn-apply-ideal-n').addEventListener('click', () => {
+    const ideal = state.idealN || 64;
+    // Actualizar también la píldora rápida de ideal en la barra principal
+    const idealPill = document.querySelector('#n-quick-pills .pill-btn:last-child');
+    if (idealPill) {
+      idealPill.setAttribute('data-npill', String(ideal));
+      idealPill.textContent = `${ideal} (ideal)`;
+    }
+    applySampleSize(ideal);
+    // Ir a la pestaña 1 y extraer una muestra con el tamaño ideal
+    const simTab = document.querySelector('.tab-btn[data-tab="sim"]');
+    if (simTab) simTab.click();
+    state.selectedExpId = null;
+    state.currentSample = drawRandomSample();
+    updateAllViews();
   });
 
   // Alternar zoom vs escala 0-100
