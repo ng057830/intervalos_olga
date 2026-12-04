@@ -577,17 +577,21 @@ function renderCurrentIntervalSVG() {
 
   let minX = 0, maxX = 100;
   if (state.zoomMode) {
-    const refPoints = [s.lower - s.margin * 0.65, s.upper + s.margin * 0.65];
-    if (s.verified) {
-      refPoints.push(state.popMean - s.margin * 0.4, state.popMean + s.margin * 0.4);
-    }
-    minX = Math.max(0, Math.floor(Math.min(...refPoints) - 3));
-    maxX = Math.min(100, Math.ceil(Math.max(...refPoints) + 3));
-    if (maxX - minX < 14) {
-      const mid = (minX + maxX) / 2;
-      minX = Math.max(0, Math.floor(mid - 7));
-      maxX = Math.min(100, Math.ceil(mid + 7));
-    }
+    // Eje fijo y simétrico centrado SIEMPRE en la media poblacional μ
+    let halfSpan = Math.max(
+      22,
+      Math.ceil(Math.abs(s.lower - state.popMean) + 3),
+      Math.ceil(Math.abs(s.upper - state.popMean) + 3)
+    );
+    state.experiments.forEach((e) => {
+      halfSpan = Math.max(
+        halfSpan,
+        Math.ceil(Math.abs(e.lower - state.popMean) + 3),
+        Math.ceil(Math.abs(e.upper - state.popMean) + 3)
+      );
+    });
+    minX = state.popMean - halfSpan;
+    maxX = state.popMean + halfSpan;
   }
 
   const xScale = (val) => padL + ((val - minX) / (maxX - minX)) * plotW;
@@ -706,17 +710,21 @@ function renderHistorySVG() {
   const H = Math.max(210, topPad + exps.length * rowH + botPad);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
-  const padL = 52;
-  const padR = 64;
+  const padL = 56;
+  const padR = 56;
   const plotW = W - padL - padR;
 
-  const allVals = [state.popMean - 8, state.popMean + 8];
+  let halfSpan = 22;
   exps.forEach((e) => {
-    allVals.push(e.lower - 2, e.upper + 2);
+    halfSpan = Math.max(
+      halfSpan,
+      Math.ceil(Math.abs(e.lower - state.popMean) + 3),
+      Math.ceil(Math.abs(e.upper - state.popMean) + 3)
+    );
   });
-  const minX = Math.max(0, Math.floor(Math.min(...allVals)));
-  const maxX = Math.min(100, Math.ceil(Math.max(...allVals)));
-  const xScale = (v) => padL + ((v - minX) / Math.max(1, maxX - minX)) * plotW;
+  const minX = state.popMean - halfSpan;
+  const maxX = state.popMean + halfSpan;
+  const xScale = (v) => padL + ((v - minX) / (maxX - minX)) * plotW;
   const xMu = xScale(state.popMean);
 
   const rowsHTML = exps
