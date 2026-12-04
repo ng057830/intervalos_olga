@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Intervalos de Confianza · Estudio de Estrés Laboral (N = 50 000)</title>
+  <title>Intervalos de Confianza · Estrés Laboral (N = 50 000)</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -12,23 +12,20 @@
 </head>
 <body>
   <div class="container">
-    <!-- ENCABEZADO -->
+    <!-- ENCABEZADO COMPACTO -->
     <header class="app-header">
-      <div class="badge-top">Psicología · Laboratorio Visual para Olga · N = 50 000 Empleados Públicos</div>
-      <h1>Intervalos de Confianza sin Cuentas Pesadas</h1>
-      <p class="subtitle">
-        Contexto: Medimos el <strong>estrés laboral (0 a 100 puntos)</strong> en el Servicio Público de Salud (<strong>50 000 empleados</strong>) tomando muestras aleatorias de <strong>n = 25</strong> personas.
-      </p>
+      <div class="badge-top">Psicología · Estrés Laboral (0–100) · N = 50 000 Empleados Públicos</div>
+      <h1>Intervalos de Confianza</h1>
 
       <nav class="tabs-nav" role="tablist" aria-label="Vistas del laboratorio">
         <button class="tab-btn active" data-tab="sim" role="tab" aria-selected="true">
-          🎯 1. Simulador de Muestras
+          🎯 1. Simulador
         </button>
         <button class="tab-btn" data-tab="bell" role="tab" aria-selected="false">
-          🔔 2. Confianza, α y α/2
+          🔔 2. Confianza y α/2
         </button>
         <button class="tab-btn" data-tab="zt" role="tab" aria-selected="false">
-          ⚖️ 3. ¿Elegir t o Z?
+          ⚖️ 3. ¿t o Z?
         </button>
         <button class="tab-btn" data-tab="pop" role="tab" aria-selected="false">
           🏢 4. Población (50 000)
@@ -40,24 +37,24 @@
          VISTA 1: SIMULADOR DE MUESTRAS E INTERVALOS
          ========================================== -->
     <section id="view-sim" class="view active">
-      <!-- MARCADOR SUPERIOR DE COBERTURA ACUMULADA -->
+      <!-- MARCADOR SUPERIOR -->
       <div class="scoreboard" aria-live="polite">
         <div class="score-card score-highlight">
-          <span class="score-label">Intervalos que capturan μ (Suma de 1s)</span>
+          <div class="score-label">Aciertos (1 = μ dentro)</div>
           <div class="score-main">
             <strong id="kpi-ratio">0 / 0</strong>
-            <span class="score-tag" id="kpi-hits-detail">Sin verificar aún</span>
+            <span class="score-tag" id="kpi-hits-detail">Sin muestras</span>
           </div>
         </div>
 
         <div class="score-card score-pct-card">
           <div class="score-pct-top">
-            <span class="score-label">Porcentaje de acierto empírico</span>
-            <span class="score-target" id="kpi-target-label">Meta teórica: 95 %</span>
+            <div class="score-label">Cobertura empírica</div>
+            <span class="score-target" id="kpi-target-label">Confianza: 95 %</span>
           </div>
           <div class="score-main">
             <strong id="kpi-pct">— %</strong>
-            <span class="score-error-pill" id="kpi-misses">Errores Tipo I (0): 0</span>
+            <span class="score-error-pill" id="kpi-misses">Fuera (0): 0</span>
           </div>
           <div class="coverage-bar-track">
             <div class="coverage-bar-fill" id="kpi-bar-fill" style="width: 0%;"></div>
@@ -66,15 +63,15 @@
         </div>
 
         <div class="score-card score-mu-card" id="mu-status-card">
-          <span class="score-label">Media real de los 50 000 (μ)</span>
+          <div class="score-label">Media real (\(\mu\))</div>
           <div class="score-main">
             <strong id="kpi-mu">🔒 Oculta</strong>
-            <span class="score-tag" id="kpi-mu-sub">Primero construye el intervalo</span>
+            <span class="score-tag" id="kpi-mu-sub">Construye el IC primero</span>
           </div>
         </div>
       </div>
 
-      <!-- PANEL DE CONTROLES INTERACTIVOS -->
+      <!-- CONTROLES -->
       <div class="control-bar">
         <div class="control-group">
           <span class="ctrl-label">Confianza:</span>
@@ -89,140 +86,126 @@
           <span class="ctrl-label">Muestra:</span>
           <select id="select-n" aria-label="Tamaño de muestra">
             <option value="15">n = 15</option>
-            <option value="25" selected>n = 25 empleados</option>
-            <option value="30">n = 30 (clase anterior)</option>
+            <option value="25" selected>n = 25</option>
+            <option value="30">n = 30</option>
             <option value="60">n = 60</option>
           </select>
         </div>
 
         <div class="control-actions">
           <button type="button" class="btn btn-step1" id="btn-draw">
-            🎲 1. Sacar muestra (n = 25)
+            🎲 1. Muestra (n = 25)
           </button>
           <button type="button" class="btn btn-step2" id="btn-verify" disabled>
-            🔍 2. Verificar si μ está dentro
+            🔍 2. Verificar μ
           </button>
-          <button type="button" class="btn btn-fast" id="btn-quick-one" title="Saca nueva muestra y comprueba al instante (+1 experimento)">
-            ⚡ +1 Clic directo
+          <button type="button" class="btn btn-fast" id="btn-quick-one" title="Saca muestra y verifica al instante">
+            ⚡ +1 Clic
           </button>
-          <button type="button" class="btn btn-ghost" id="btn-quick-five" title="Simular 5 muestras seguidas">
+          <button type="button" class="btn btn-ghost" id="btn-quick-five" title="Simular 5 muestras">
             +5
           </button>
-          <button type="button" class="btn btn-reset" id="btn-new-pop" title="Genera una nueva población de 50 000 empleados con media secreta y reinicia el contador">
-            🔄 Nueva población (🔒)
+          <button type="button" class="btn btn-reset" id="btn-new-pop" title="Nueva población con media oculta">
+            🔄 Nueva población 🔒
           </button>
         </div>
       </div>
 
-      <!-- GRÁFICO 1: INTERVALO DE LA MUESTRA ACTUAL -->
+      <!-- GRÁFICO 1: INTERVALO ACTUAL -->
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 id="current-sample-title">Intervalo de Confianza de la Muestra Actual</h2>
-            <p class="card-sub" id="current-sample-status">
-              Haz clic en <strong>«1. Sacar muestra»</strong> para elegir 25 empleados al azar entre los 50 000.
-            </p>
+            <h2 id="current-sample-title">Intervalo Actual</h2>
+            <p class="card-sub" id="current-sample-status"></p>
           </div>
           <div class="header-tools">
             <div id="verdict-badge" class="verdict-badge hidden"></div>
-            <button type="button" class="chip-toggle" id="btn-scale-mode" title="Alternar entre vista ampliada y escala completa 0 a 100">
-              🔍 Vista ampliada
+            <button type="button" class="chip-toggle" id="btn-scale-mode">
+              🔍 Zoom
             </button>
           </div>
         </div>
 
         <div class="svg-wrap">
-          <svg id="svg-current-ci" viewBox="0 0 860 215" role="img" aria-label="Gráfico del intervalo de confianza actual"></svg>
+          <svg id="svg-current-ci" viewBox="0 0 860 210" role="img" aria-label="Intervalo de confianza actual"></svg>
         </div>
 
-        <!-- TARJETAS RESUMEN VISUAL (SIN FÓRMULAS PESADAS) -->
         <div class="mini-stats" id="sample-stats-strip">
           <div class="mini-stat">
-            <span class="mini-label">Media muestral (\(\bar{x}\))</span>
+            <div class="mini-label">Media (\(\bar{x}\))</div>
             <strong id="st-mean">—</strong>
           </div>
           <div class="mini-stat">
-            <span class="mini-label">Desv. muestral (\(s\))</span>
+            <div class="mini-label">Desv. (\(s\))</div>
             <strong id="st-sd">—</strong>
           </div>
           <div class="mini-stat">
-            <span class="mini-label">Error estándar (\(EE\))</span>
+            <div class="mini-label">Error est. (\(EE\))</div>
             <strong id="st-se">—</strong>
           </div>
           <div class="mini-stat">
-            <span class="mini-label">Valor crítico (\(t^*\))</span>
+            <div class="mini-label">Crítico (\(t^*\))</div>
             <strong id="st-tcrit">—</strong>
           </div>
           <div class="mini-stat">
-            <span class="mini-label">Margen (\(\pm E\))</span>
+            <div class="mini-label">Margen (\(\pm E\))</div>
             <strong id="st-margin">—</strong>
           </div>
           <div class="mini-stat mini-stat-ci">
-            <span class="mini-label">Intervalo \([L_{\text{inf}}, L_{\text{sup}}]\)</span>
+            <div class="mini-label">Intervalo \([L_{\text{inf}}, L_{\text{sup}}]\)</div>
             <strong id="st-ci">—</strong>
           </div>
         </div>
 
-        <!-- FÓRMULA OPCIONAL PLEGADA (PARA EL PROFESOR SI QUIERE MOSTRARLA) -->
+        <!-- FÓRMULAS COMPACTAS CON RENDERIZADO KATEX LIMPIO -->
         <details class="formula-drawer">
-          <summary>📐 Ver cómo se conectan estos datos con la fórmula de la sesión pasada (opcional)</summary>
-          <div class="formula-content" id="formula-live-box">
-            <p>Usamos exactamente el mismo método sin reemplazo que vimos en clase (\(N = 50\,000\)):</p>
+          <summary>📐 Ver fórmulas</summary>
+          <div class="formula-content">
             <div class="formula-grid">
               <div class="formula-item">
-                <span>1. Error estándar:</span>
-                <div>\(EE = \dfrac{s}{\sqrt{n}}\sqrt{\dfrac{N-n}{N}}\)</div>
+                <div class="formula-label">1. Error estándar</div>
+                <div class="formula-math">\[EE = \frac{s}{\sqrt{n}}\sqrt{\frac{N-n}{N}}\]</div>
               </div>
               <div class="formula-item">
-                <span>2. Margen de error:</span>
-                <div>\(E = t^*_{n-1;\,\alpha/2} \cdot EE\)</div>
+                <div class="formula-label">2. Margen de error</div>
+                <div class="formula-math">\[E = t^*_{n-1;\,\alpha/2} \cdot EE\]</div>
               </div>
               <div class="formula-item">
-                <span>3. Extremos:</span>
-                <div>\([\bar{x} - E,\; \bar{x} + E]\)</div>
+                <div class="formula-label">3. Extremos</div>
+                <div class="formula-math">\[[\,\bar{x} - E,\; \bar{x} + E\,]\]</div>
               </div>
             </div>
-            <p class="formula-substituted" id="formula-substituted-text"></p>
+            <div class="formula-substituted" id="formula-substituted-text"></div>
           </div>
         </details>
       </div>
 
-      <!-- DOS COLUMNAS: HISTORIAL DE EXPERIMENTOS (1 y 0) + LOS 25 EMPLEADOS -->
+      <!-- DOS COLUMNAS: HISTORIAL + MUESTRA -->
       <div class="two-col">
-        <!-- COLUMNA IZQUIERDA: HISTORIAL VISUAL DE INTERVALOS -->
         <div class="card">
           <div class="card-header">
-            <div>
-              <h2>Historial de Experimentos (1 = Sí está · 0 = Fuera)</h2>
-              <p class="card-sub">Haz clic varias veces para comparar cada intervalo con \(\mu\). Toca cualquier fila para revisar esa muestra.</p>
-            </div>
-            <button type="button" class="chip-toggle" id="btn-clear-history">Limpiar lista</button>
+            <h2>Historial (1 = Dentro · 0 = Fuera)</h2>
+            <button type="button" class="chip-toggle" id="btn-clear-history">Limpiar</button>
           </div>
 
           <div class="svg-wrap history-svg-wrap" id="history-container">
-            <svg id="svg-history" viewBox="0 0 500 280" role="img" aria-label="Bosque de intervalos simulados"></svg>
+            <svg id="svg-history" viewBox="0 0 500 260" role="img" aria-label="Historial de intervalos"></svg>
           </div>
 
           <div class="legend-inline">
-            <span><i class="dot dot-hit"></i> <strong>1 (Acierto):</strong> \(\mu\) cae dentro del intervalo</span>
-            <span><i class="dot dot-miss"></i> <strong>0 (Error Tipo I):</strong> \(\mu\) queda fuera</span>
+            <span><i class="dot dot-hit"></i> <strong>1:</strong> contiene \(\mu\)</span>
+            <span><i class="dot dot-miss"></i> <strong>0:</strong> fuera (Error Tipo I)</span>
           </div>
         </div>
 
-        <!-- COLUMNA DERECHA: MUESTRA ALEATORIA DE 25 EMPLEADOS (ID + ESTRÉS 0-100) -->
         <div class="card">
           <div class="card-header">
-            <div>
-              <h2 id="employees-title">Muestra Extraída (25 Empleados)</h2>
-              <p class="card-sub">Cada tarjeta muestra el <strong>ID del empleado</strong> (entre 50 000) y su <strong>estrés (0–100)</strong>.</p>
-            </div>
-            <span class="scale-pill">Escala: 0 – 100 pts</span>
+            <h2 id="employees-title">Muestra (25 Empleados)</h2>
+            <span class="scale-pill">ID + Estrés (0–100)</span>
           </div>
 
           <div id="employees-grid" class="employees-grid">
-            <div class="empty-state">
-              Pulsa <strong>«1. Sacar muestra»</strong> o <strong>«⚡ +1 Clic directo»</strong> para ver aquí los 25 empleados seleccionados al azar.
-            </div>
+            <div class="empty-state">Sin muestra extraída</div>
           </div>
         </div>
       </div>
@@ -233,16 +216,9 @@
          ========================================== -->
     <section id="view-bell" class="view">
       <div class="card">
-        <div class="card-header">
-          <div>
-            <h2>¿Qué significan Nivel de Confianza, \(\alpha\), \(\alpha/2\) y el Valor Crítico?</h2>
-            <p class="card-sub">Mueve los botones y observa cómo el riesgo \(\alpha\) se reparte en las dos puntas de la campana.</p>
-          </div>
-        </div>
-
         <div class="bell-controls">
           <div class="control-group">
-            <span class="ctrl-label">Nivel de confianza \((1 - \alpha)\):</span>
+            <span class="ctrl-label">Confianza \((1 - \alpha)\):</span>
             <div class="pill-group" id="bell-conf-pills">
               <button type="button" class="pill-btn" data-bconf="0.80">80 %</button>
               <button type="button" class="pill-btn" data-bconf="0.90">90 %</button>
@@ -253,108 +229,97 @@
           </div>
 
           <div class="control-group">
-            <span class="ctrl-label">¿Qué quieres resaltar en la curva?</span>
+            <span class="ctrl-label">Resaltar:</span>
             <div class="pill-group" id="bell-focus-pills">
-              <button type="button" class="pill-btn active" data-bfocus="both">2 colas (\(\alpha/2\) y \(\alpha/2\))</button>
-              <button type="button" class="pill-btn" data-bfocus="upper">Tabla cola derecha (\(\alpha/2\))</button>
-              <button type="button" class="pill-btn" data-bfocus="cum">Tabla acumulada (\(1 - \alpha/2\))</button>
+              <button type="button" class="pill-btn active" data-bfocus="both">2 colas (\(\alpha/2\))</button>
+              <button type="button" class="pill-btn" data-bfocus="upper">Cola derecha (\(\alpha/2\))</button>
+              <button type="button" class="pill-btn" data-bfocus="cum">Acumulada (\(1 - \alpha/2\))</button>
             </div>
           </div>
 
           <label class="check-pill">
             <input type="checkbox" id="chk-show-sample-t" checked>
-            <span>📍 Ubicar nuestra última muestra en la campana</span>
+            <span>📍 Ubicar muestra actual</span>
           </label>
         </div>
 
         <div class="svg-wrap">
-          <svg id="svg-bell" viewBox="0 0 860 340" role="img" aria-label="Campana de t de Student con zonas de confianza y alfa medios"></svg>
+          <svg id="svg-bell" viewBox="0 0 860 330" role="img" aria-label="Campana con confianza y alfa medios"></svg>
         </div>
 
-        <!-- 3 TARJETAS VISUALES MUY CONCISAS -->
         <div class="visual-cards-3">
           <div class="vcard vcard-green">
-            <div class="vcard-badge">Centro verde</div>
-            <h3 id="vc-conf-title">Confianza: 95 %</h3>
-            <p>Probabilidad de que nuestra muestra dé un intervalo que <strong>sí atrape</strong> a \(\mu\).</p>
+            <div class="vcard-badge">Centro</div>
+            <h3 id="vc-conf-title">1 − α = 95 %</h3>
+            <p>Zona de acierto</p>
           </div>
 
           <div class="vcard vcard-red">
-            <div class="vcard-badge">Las 2 colas rojas</div>
-            <h3 id="vc-alpha-title">Riesgo \(\alpha = 5\% \rightarrow 2,5\% + 2,5\%\)</h3>
-            <p>Como la muestra puede salir <strong>muy baja</strong> (izquierda) o <strong>muy alta</strong> (derecha) por azar, partimos \(\alpha\) a la mitad: <strong>\(\alpha/2\) en cada lado</strong>.</p>
+            <div class="vcard-badge">2 Colas</div>
+            <h3 id="vc-alpha-title">α = 5 % → 2,5 % + 2,5 %</h3>
+            <p>Riesgo repartido en ambos lados</p>
           </div>
 
           <div class="vcard vcard-purple">
-            <div class="vcard-badge">Fronteras \(\pm t^*\)</div>
-            <h3 id="vc-crit-title">Valor crítico: \(\pm 2,064\)</h3>
-            <p id="vc-crit-desc">Es el número de la tabla (\(gl = 24\)) donde empieza la cola del \(2,5\%\). Define cuántos errores estándar abrimos a cada lado.</p>
+            <div class="vcard-badge">Fronteras</div>
+            <h3 id="vc-crit-title">t* = ± 2,064</h3>
+            <p id="vc-crit-desc">gl = 24 · cola 0,025</p>
           </div>
         </div>
       </div>
     </section>
 
     <!-- ==========================================
-         VISTA 3: ¿CUÁNDO ELEGIR Z (NORMAL) VS t DE STUDENT?
+         VISTA 3: ¿ELEGIR t O Z?
          ========================================== -->
     <section id="view-zt" class="view">
       <div class="two-col zt-layout">
-        <!-- ARBOL VISUAL INTERACTIVO DE 1 CLIC -->
         <div class="card">
           <div class="card-header">
-            <div>
-              <h2>1. Regla Visual: ¿Cuál elijo?</h2>
-              <p class="card-sub">Haz clic en el dato que tengas en el problema para iluminar el camino:</p>
-            </div>
+            <h2>1. ¿Cuál elegir?</h2>
           </div>
 
           <div class="decision-box">
             <div class="decision-question">
-              ¿Conoces la desviación real (\(\sigma\)) de los 50 000 empleados?
+              ¿Conoces \(\sigma\) poblacional?
             </div>
 
             <div class="decision-branches">
               <button type="button" class="branch-card" id="branch-z" data-choice="z">
-                <span class="branch-answer">SÍ conozco \(\sigma\) real</span>
+                <div class="branch-answer">SÍ conozco \(\sigma\)</div>
                 <div class="branch-result branch-z-style">
                   <div class="branch-symbol">Z</div>
                   <div>
-                    <strong>Normal Estándar</strong>
-                    <small>Valor fijo (ej. \(1,96\) al 95 %)</small>
+                    <strong>Normal</strong>
+                    <small>Sin \(gl\)</small>
                   </div>
                 </div>
               </button>
 
               <button type="button" class="branch-card active" id="branch-t" data-choice="t">
-                <span class="branch-answer">NO la conozco (uso \(s\) de la muestra)</span>
+                <div class="branch-answer">NO (uso \(s\) muestral)</div>
                 <div class="branch-result branch-t-style">
                   <div class="branch-symbol">t</div>
                   <div>
-                    <strong>t de Student</strong>
-                    <small>Usa grados de libertad \(gl = n - 1\)</small>
+                    <strong>Student</strong>
+                    <small>\(gl = n - 1\)</small>
                   </div>
                 </div>
               </button>
             </div>
 
-            <div class="decision-summary" id="decision-summary-box">
-              En nuestro estudio de estrés solo vemos a los <strong>25 empleados</strong>, así que calculamos su \(s\) muestral \(\rightarrow\) usamos <strong>\(t\) de Student con \(gl = 25 - 1 = 24\)</strong>.
-            </div>
+            <div class="decision-summary" id="decision-summary-box"></div>
           </div>
         </div>
 
-        <!-- COMPARADOR DINÁMICO DE LAS DOS CAMPANAS -->
         <div class="card">
           <div class="card-header">
-            <div>
-              <h2>2. Compara las Curvas en Vivo (\(t\) vs \(Z\))</h2>
-              <p class="card-sub">Arrastra el tamaño de muestra \(n\) y mira qué pasa con las colas y con \(t^*\):</p>
-            </div>
+            <h2>2. Curva \(t\) vs Curva \(Z\) (95 %)</h2>
           </div>
 
           <div class="slider-panel">
             <div class="slider-top">
-              <label for="slider-df-n">Tamaño de muestra: <strong id="zt-n-label">n = 25 (gl = 24)</strong></label>
+              <label for="slider-df-n"><strong id="zt-n-label">n = 25 (gl = 24)</strong></label>
               <div class="quick-n-chips">
                 <button type="button" class="chip-n" data-qn="4">n = 4</button>
                 <button type="button" class="chip-n" data-qn="10">n = 10</button>
@@ -366,20 +331,20 @@
           </div>
 
           <div class="svg-wrap">
-            <svg id="svg-zt-compare" viewBox="0 0 560 275" role="img" aria-label="Comparación entre curva Normal Z y curva t de Student"></svg>
+            <svg id="svg-zt-compare" viewBox="0 0 560 255" role="img" aria-label="Comparación entre curva Normal Z y curva t de Student"></svg>
           </div>
 
           <div class="zt-compare-pills">
             <div class="zt-pill zt-pill-z">
-              <span>Normal \(Z^*\) (95 %)</span>
+              <div class="zt-pill-label">Normal \(Z^*\)</div>
               <strong id="cmp-z-val">± 1,960</strong>
             </div>
             <div class="zt-pill zt-pill-t">
-              <span id="cmp-t-label">Student \(t^*\) (gl = 24)</span>
+              <div class="zt-pill-label" id="cmp-t-label">Student \(t^*\)</div>
               <strong id="cmp-t-val">± 2,064</strong>
             </div>
             <div class="zt-pill zt-pill-diff">
-              <span>Margen extra de \(t\)</span>
+              <div class="zt-pill-label">Diferencia</div>
               <strong id="cmp-diff-val">+ 5,3 %</strong>
             </div>
           </div>
@@ -393,24 +358,21 @@
     <section id="view-pop" class="view">
       <div class="card">
         <div class="card-header">
-          <div>
-            <h2>Distribución Normal de los 50 000 Empleados Públicos</h2>
-            <p class="card-sub">Así se distribuye el estrés laboral (0–100) en toda la institución y de dónde salieron los 25 puntos de tu muestra actual.</p>
-          </div>
+          <h2>Población: 50 000 Empleados Públicos</h2>
           <div class="pop-badges">
-            <span class="scale-pill">N = 50 000 empleados</span>
+            <span class="scale-pill">Escala 0 – 100</span>
             <span class="scale-pill" id="pop-mu-badge">μ: 🔒 Oculta</span>
           </div>
         </div>
 
         <div class="svg-wrap">
-          <svg id="svg-population" viewBox="0 0 860 310" role="img" aria-label="Histograma y campana normal de los 50 000 empleados"></svg>
+          <svg id="svg-population" viewBox="0 0 860 300" role="img" aria-label="Histograma de los 50 000 empleados"></svg>
         </div>
 
         <div class="legend-inline">
-          <span><i class="dot dot-pop"></i> Histograma de los 50 000 empleados</span>
-          <span><i class="dot dot-sample"></i> Los 25 empleados de tu última muestra</span>
-          <span><i class="dot dot-mu"></i> Media poblacional real (\(\mu\))</span>
+          <span><i class="dot dot-pop"></i> Población (\(N = 50\,000\))</span>
+          <span><i class="dot dot-sample"></i> Muestra (\(n = 25\))</span>
+          <span><i class="dot dot-mu"></i> Media real (\(\mu\))</span>
         </div>
       </div>
     </section>

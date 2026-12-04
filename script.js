@@ -390,19 +390,19 @@ function updateScoreboard() {
   const targetLabel = document.getElementById('kpi-target-label');
 
   const confPct = Math.round(state.confLevel * 100);
-  targetLabel.textContent = `Meta teórica: ${confPct} %`;
+  targetLabel.textContent = `Confianza: ${confPct} %`;
   targetTick.style.left = `${confPct}%`;
 
   ratioEl.textContent = `${hits} / ${total}`;
-  missesEl.textContent = `Errores Tipo I (0): ${misses}`;
+  missesEl.textContent = `Fuera (0): ${misses}`;
 
   if (total === 0) {
-    hitsDetailEl.textContent = 'Aún sin experimentos verificados';
+    hitsDetailEl.textContent = 'Sin muestras';
     pctEl.textContent = '— %';
     barFill.style.width = '0%';
   } else {
     const pct = (hits / total) * 100;
-    hitsDetailEl.textContent = `${hits} suman 1 · ${misses} suman 0`;
+    hitsDetailEl.textContent = `${hits} en 1 · ${misses} en 0`;
     pctEl.textContent = `${fmt(pct, 1)} %`;
     barFill.style.width = `${Math.min(100, pct)}%`;
   }
@@ -416,15 +416,13 @@ function updateScoreboard() {
   if (!state.muUnlocked) {
     muCard.classList.remove('unlocked');
     muEl.textContent = '🔒 Oculta';
-    muSubEl.textContent = state.currentSample
-      ? '¡Intervalo listo! Pulsa «2. Verificar»'
-      : 'Primero construye el intervalo';
+    muSubEl.textContent = state.currentSample ? 'Pulsa «2. Verificar μ»' : 'Construye el IC primero';
     popMuBadge.textContent = 'μ: 🔒 Oculta';
   } else {
     muCard.classList.add('unlocked');
-    muEl.textContent = `${fmt(state.popMean, 2)} pts`;
-    muSubEl.textContent = `Desv. real σ = ${fmt(state.popSD, 2)} pts`;
-    popMuBadge.textContent = `μ = ${fmt(state.popMean, 2)} pts · σ = ${fmt(state.popSD, 2)}`;
+    muEl.textContent = `${fmt(state.popMean, 2)}`;
+    muSubEl.textContent = `σ = ${fmt(state.popSD, 2)}`;
+    popMuBadge.textContent = `μ = ${fmt(state.popMean, 2)} · σ = ${fmt(state.popSD, 2)}`;
   }
 }
 
@@ -432,7 +430,7 @@ function updateControlsState() {
   const btnDraw = document.getElementById('btn-draw');
   const btnVerify = document.getElementById('btn-verify');
 
-  btnDraw.textContent = `🎲 1. Sacar muestra (n = ${state.sampleSize})`;
+  btnDraw.textContent = `🎲 1. Muestra (n = ${state.sampleSize})`;
 
   const hasUnverified = state.currentSample && !state.currentSample.verified;
   btnVerify.disabled = !hasUnverified;
@@ -440,6 +438,15 @@ function updateControlsState() {
     btnVerify.classList.add('pulse');
   } else {
     btnVerify.classList.remove('pulse');
+  }
+}
+
+function renderTexInto(el, tex, displayMode = false) {
+  if (!el) return;
+  if (window.katex) {
+    window.katex.render(tex, el, { throwOnError: false, displayMode });
+  } else {
+    el.textContent = tex;
   }
 }
 
@@ -451,13 +458,13 @@ function updateSampleStatsStrip() {
   const subFormula = document.getElementById('formula-substituted-text');
 
   if (!s) {
-    titleH2.textContent = 'Intervalo de Confianza de la Muestra Actual';
-    statusP.innerHTML = 'Haz clic en <strong>«1. Sacar muestra»</strong> para elegir empleados al azar entre los 50 000.';
+    titleH2.textContent = 'Intervalo Actual';
+    statusP.textContent = '';
     badge.className = 'verdict-badge hidden';
     ['st-mean', 'st-sd', 'st-se', 'st-tcrit', 'st-margin', 'st-ci'].forEach((id) => {
       document.getElementById(id).textContent = '—';
     });
-    subFormula.textContent = 'Extrae una muestra para ver los números sustituidos aquí.';
+    subFormula.textContent = 'Extrae una muestra para ver el cálculo.';
     return;
   }
 
@@ -468,30 +475,28 @@ function updateSampleStatsStrip() {
   document.getElementById('st-margin').textContent = `± ${fmt(s.margin, 2)}`;
   document.getElementById('st-ci').textContent = `[${fmt(s.lower, 2)} , ${fmt(s.upper, 2)}]`;
 
-  subFormula.textContent =
-    `En esta muestra: EE = ${fmt(s.sd, 2)} / √${s.n} × ${fmt(s.fpc, 4)} = ${fmt(s.se, 2)}   →   ` +
-    `E = ${fmt(s.tCrit, 3)} × ${fmt(s.se, 2)} = ${fmt(s.margin, 2)}   →   ` +
-    `IC ${Math.round(s.confLevel * 100)}% = [${fmt(s.lower, 2)} , ${fmt(s.upper, 2)}]`;
+  const f2 = (v) => fmt(v, 2).replace(',', '{,}');
+  const f3 = (v) => fmt(v, 3).replace(',', '{,}');
+  const texSub =
+    `EE = \\frac{${f2(s.sd)}}{\\sqrt{${s.n}}}\\sqrt{\\frac{50\\,000-${s.n}}{50\\,000}} = ${f2(s.se)}` +
+    `\\quad\\longrightarrow\\quad E = ${f3(s.tCrit)} \\cdot ${f2(s.se)} = ${f2(s.margin)}` +
+    `\\quad\\longrightarrow\\quad [${f2(s.lower)},\\; ${f2(s.upper)}]`;
+  renderTexInto(subFormula, texSub, false);
 
   if (!s.verified) {
-    titleH2.textContent = `Muestra Lista (n = ${s.n}) · Media real aún sin comprobar`;
-    statusP.innerHTML =
-      `El intervalo al <strong>${Math.round(s.confLevel * 100)} %</strong> va de <strong>${fmt(s.lower, 2)}</strong> a <strong>${fmt(s.upper, 2)}</strong>. ` +
-      `¿Crees que la media real μ caerá aquí dentro? Pulsa <strong>«2. Verificar si μ está dentro»</strong>.`;
+    titleH2.textContent = `Muestra (n = ${s.n})`;
+    statusP.textContent = `IC ${Math.round(s.confLevel * 100)} %: [${fmt(s.lower, 2)} , ${fmt(s.upper, 2)}]`;
     badge.className = 'verdict-badge verdict-pending';
-    badge.textContent = '⏳ Pendiente de verificar μ';
+    badge.textContent = '⏳ Sin verificar';
   } else {
-    titleH2.textContent = `Experimento #${s.expNumber} (n = ${s.n} empleados)`;
+    titleH2.textContent = `Experimento #${s.expNumber} (n = ${s.n})`;
+    statusP.textContent = `IC ${Math.round(s.confLevel * 100)} %: [${fmt(s.lower, 2)} , ${fmt(s.upper, 2)}] · μ = ${fmt(state.popMean, 2)}`;
     if (s.hit === 1) {
-      statusP.innerHTML =
-        `La media real (<strong>μ = ${fmt(state.popMean, 2)}</strong>) sí está entre <strong>${fmt(s.lower, 2)}</strong> y <strong>${fmt(s.upper, 2)}</strong>. ¡Esta muestra sirve y suma <strong>1</strong>!`;
       badge.className = 'verdict-badge verdict-hit';
-      badge.textContent = '✅ Cuenta = 1 · μ dentro del intervalo';
+      badge.textContent = '✅ Cuenta = 1 (μ dentro)';
     } else {
-      statusP.innerHTML =
-        `¡Pasó lo mismo que en la clase pasada! El intervalo <strong>[${fmt(s.lower, 2)}, ${fmt(s.upper, 2)}]</strong> está bien calculado, pero por azar μ = <strong>${fmt(state.popMean, 2)}</strong> quedó fuera (<strong>Error Tipo I</strong>). Suma <strong>0</strong>.`;
       badge.className = 'verdict-badge verdict-miss';
-      badge.textContent = '❌ Cuenta = 0 · μ cayó fuera (Error Tipo I)';
+      badge.textContent = '❌ Cuenta = 0 (Error Tipo I)';
     }
   }
 }
@@ -512,17 +517,14 @@ function renderEmployeesGrid() {
   const s = state.currentSample;
 
   if (!s) {
-    title.textContent = `Muestra Extraída (${state.sampleSize} Empleados)`;
-    grid.innerHTML = `
-      <div class="empty-state">
-        Pulsa <strong>«1. Sacar muestra»</strong> o <strong>«⚡ +1 Clic directo»</strong> para ver aquí los empleados elegidos al azar con su ID y estrés (0–100).
-      </div>`;
+    title.textContent = `Muestra (${state.sampleSize} Empleados)`;
+    grid.innerHTML = `<div class="empty-state">Sin muestra extraída</div>`;
     return;
   }
 
   title.textContent = s.verified
-    ? `Muestra del Experimento #${s.expNumber} (${s.n} Empleados)`
-    : `Muestra Recién Extraída (${s.n} Empleados)`;
+    ? `Muestra #${s.expNumber} (${s.n} Empleados)`
+    : `Muestra (${s.n} Empleados)`;
 
   grid.innerHTML = s.employees
     .map((emp) => {
@@ -560,8 +562,8 @@ function renderCurrentIntervalSVG() {
           <line x1="${x}" y1="130" x2="${x}" y2="140" stroke="#94A3B8" stroke-width="1.5"/>
           <text x="${x}" y="158" text-anchor="middle" font-size="12" fill="#64748B">${v}</text>`;
       }).join('')}
-      <text x="${W / 2}" y="82" text-anchor="middle" font-size="16" font-weight="700" fill="#475569">
-        Escala de Estrés Laboral (0 a 100 puntos) — Esperando la primera muestra (n = ${state.sampleSize})
+      <text x="${W / 2}" y="86" text-anchor="middle" font-size="15" font-weight="700" fill="#64748B">
+        Escala 0 – 100 · Pulsa «1. Muestra» o «⚡ +1 Clic»
       </text>`;
     return;
   }
@@ -622,15 +624,15 @@ function renderCurrentIntervalSVG() {
     const xMu = xScale(state.popMean);
     muHTML = `
       <line x1="${xMu}" y1="22" x2="${xMu}" y2="160" stroke="#5B3FA8" stroke-width="3" stroke-dasharray="6,4"/>
-      <rect x="${xMu - 68}" y="6" width="136" height="24" rx="12" fill="#5B3FA8"/>
+      <rect x="${xMu - 52}" y="6" width="104" height="24" rx="12" fill="#5B3FA8"/>
       <text x="${xMu}" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#FFFFFF">
-        Media real μ = ${fmt(state.popMean, 2)}
+        μ = ${fmt(state.popMean, 2)}
       </text>`;
   } else {
     muHTML = `
-      <rect x="${W / 2 - 125}" y="8" width="250" height="25" rx="12" fill="#FEF3C7" stroke="#F59E0B"/>
-      <text x="${W / 2}" y="25" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400E">
-        🔒 Media real μ aún oculta en este gráfico
+      <rect x="${W / 2 - 72}" y="8" width="144" height="24" rx="12" fill="#FEF3C7" stroke="#F59E0B"/>
+      <text x="${W / 2}" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400E">
+        🔒 μ oculta
       </text>`;
   }
 
@@ -642,8 +644,8 @@ function renderCurrentIntervalSVG() {
     <!-- Eje base -->
     <line x1="${padL}" y1="158" x2="${W - padR}" y2="158" stroke="#94A3B8" stroke-width="1.8"/>
     ${ticksHTML}
-    <text x="${W / 2}" y="204" text-anchor="middle" font-size="12.5" font-weight="700" fill="#475569">
-      Nivel de Estrés Laboral Percibido (escala 0 – 100 puntos)
+    <text x="${W / 2}" y="202" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">
+      Estrés laboral (0 – 100)
     </text>
 
     <!-- Puntos de la muestra -->
@@ -685,11 +687,8 @@ function renderHistorySVG() {
     svg.setAttribute('viewBox', `0 0 ${W} 210`);
     svg.innerHTML = `
       <rect x="0" y="0" width="${W}" height="210" fill="#FCFBF9"/>
-      <text x="${W / 2}" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#64748B">
-        Aquí irán apareciendo tus intervalos uno debajo de otro
-      </text>
-      <text x="${W / 2}" y="122" text-anchor="middle" font-size="12.5" fill="#94A3B8">
-        Cada clic contará 1 si atrapa a μ, o 0 si μ cae fuera.
+      <text x="${W / 2}" y="110" text-anchor="middle" font-size="13.5" font-weight="700" fill="#94A3B8">
+        Sin intervalos verificados aún
       </text>`;
     return;
   }
@@ -816,17 +815,17 @@ function renderBellSVG() {
   let helperBanner = '';
 
   if (state.bellFocus === 'both') {
-    helperBanner = `Como x̄ puede desviarse por debajo (izquierda) o por encima (derecha), α = ${fmt(alpha * 100, 0)} % se divide en dos mitades iguales: ${fmt(halfAlpha * 100, 1)} % + ${fmt(halfAlpha * 100, 1)} %`;
+    helperBanner = `α = ${fmt(alpha * 100, 0)} %  →  α/2 = ${fmt(halfAlpha * 100, 1)} % (izq.) + ${fmt(halfAlpha * 100, 1)} % (der.)`;
   } else if (state.bellFocus === 'upper') {
     centerFill = 'rgba(148, 163, 184, 0.14)';
     leftTailFill = 'rgba(148, 163, 184, 0.14)';
     rightTailFill = 'rgba(201, 42, 42, 0.55)';
-    helperBanner = `Tabla de cola superior (como en la sesión pasada): buscas gl = ${df} y cola derecha α/2 = ${fmt(halfAlpha, 3)} → t* = ${fmt(tCrit, 3)}`;
+    helperBanner = `Tabla cola derecha: gl = ${df}, α/2 = ${fmt(halfAlpha, 3)}  →  t* = ${fmt(tCrit, 3)}`;
   } else {
     centerFill = 'rgba(29, 91, 155, 0.28)';
     leftTailFill = 'rgba(29, 91, 155, 0.28)';
     rightTailFill = 'rgba(201, 42, 42, 0.18)';
-    helperBanner = `Tabla acumulada desde la izquierda: sumas centro (${fmt(conf * 100, 0)} %) + cola izquierda (${fmt(halfAlpha * 100, 1)} %) = ${fmt((1 - halfAlpha) * 100, 1)} % (${fmt(1 - halfAlpha, 3)}) → t* = ${fmt(tCrit, 3)}`;
+    helperBanner = `Tabla acumulada: ${fmt(conf * 100, 0)} % + ${fmt(halfAlpha * 100, 1)} % = ${fmt((1 - halfAlpha) * 100, 1)} % (${fmt(1 - halfAlpha, 3)})  →  t* = ${fmt(tCrit, 3)}`;
   }
 
   // Pin opcional con la última muestra verificada (solo si μ ya está desbloqueada)
@@ -840,19 +839,19 @@ function renderBellSVG() {
     samplePinHTML = `
       <line x1="${px}" y1="72" x2="${px}" y2="${baseY}" stroke="${pinCol}" stroke-width="2.6"/>
       <circle cx="${px}" cy="${baseY}" r="6" fill="${pinCol}" stroke="#FFF" stroke-width="2"/>
-      <rect x="${px - 74}" y="48" width="148" height="24" rx="12" fill="${pinCol}"/>
+      <rect x="${px - 58}" y="48" width="116" height="24" rx="12" fill="${pinCol}"/>
       <text x="${px}" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FFFFFF">
-        Muestra actual: t = ${fmt(tObs, 2)}
+        t = ${fmt(tObs, 2)}
       </text>`;
   }
 
-  // Actualizar textos de las 3 tarjetas inferiores
-  document.getElementById('vc-conf-title').textContent = `Confianza: ${Math.round(conf * 100)} %`;
+  // Actualizar textos cortos de las 3 tarjetas inferiores
+  document.getElementById('vc-conf-title').textContent = `1 − α = ${Math.round(conf * 100)} %`;
   document.getElementById('vc-alpha-title').textContent =
-    `Riesgo α = ${fmt(alpha * 100, 0)} %  →  ${fmt(halfAlpha * 100, 1)} % + ${fmt(halfAlpha * 100, 1)} %`;
-  document.getElementById('vc-crit-title').textContent = `Valor crítico: ± ${fmt(tCrit, 3)}`;
+    `α = ${fmt(alpha * 100, 0)} % → ${fmt(halfAlpha * 100, 1)} % + ${fmt(halfAlpha * 100, 1)} %`;
+  document.getElementById('vc-crit-title').textContent = `t* = ± ${fmt(tCrit, 3)}`;
   document.getElementById('vc-crit-desc').textContent =
-    `Con n = ${state.sampleSize} (gl = ${df}), en ±${fmt(tCrit, 3)} errores estándar empieza cada cola roja de α/2 = ${fmt(halfAlpha, 3)}.`;
+    `gl = ${df} · cola = ${fmt(halfAlpha, 3)}`;
 
   svg.innerHTML = `
     <rect x="0" y="0" width="${W}" height="${H}" fill="#FCFBF9"/>
@@ -914,8 +913,8 @@ function renderBellSVG() {
       +t* = +${fmt(tCrit, 3)}
     </text>
 
-    <text x="${W / 2}" y="324" text-anchor="middle" font-size="12.5" fill="#64748B">
-      Distribución t de Student con gl = n − 1 = ${df} grados de libertad
+    <text x="${W / 2}" y="318" text-anchor="middle" font-size="12" fill="#64748B">
+      t de Student (gl = ${df})
     </text>
 
     ${samplePinHTML}
@@ -954,40 +953,33 @@ function renderZTCompareSVG() {
 
   document.getElementById('zt-n-label').textContent = `n = ${n} (gl = ${df})`;
   document.getElementById('cmp-z-val').textContent = `± ${fmt(zCrit, 3)}`;
-  document.getElementById('cmp-t-label').textContent = `Student t* (gl = ${df})`;
+  const cmpTLabel = document.getElementById('cmp-t-label');
+  if (cmpTLabel) {
+    cmpTLabel.innerHTML = `Student \\(t^*\\) (gl=${df})`;
+    if (window.renderMathInElement) window.renderMathInElement(cmpTLabel, { delimiters: [{ left: '\\(', right: '\\)', display: false }], throwOnError: false });
+  }
   document.getElementById('cmp-t-val').textContent = `± ${fmt(tCrit, 3)}`;
   const pctExtra = ((tCrit - zCrit) / zCrit) * 100;
   document.getElementById('cmp-diff-val').textContent = `+ ${fmt(pctExtra, 1)} %`;
 
   svg.innerHTML = `
-    <rect x="0" y="0" width="${W}" height="${H}" fill="#FCFBF9"/>
+    <rect x="0" y="0" width="${W}" height="255" fill="#FCFBF9"/>
 
-    <!-- Leyenda arriba -->
-    <line x1="55" y1="18" x2="82" y2="18" stroke="#1D5B9B" stroke-width="2.5" stroke-dasharray="6,4"/>
-    <text x="88" y="22" font-size="12" font-weight="700" fill="#1D5B9B">Normal Z (σ conocida)</text>
+    <line x1="65" y1="18" x2="92" y2="18" stroke="#1D5B9B" stroke-width="2.5" stroke-dasharray="6,4"/>
+    <text x="98" y="22" font-size="12" font-weight="700" fill="#1D5B9B">Normal Z</text>
 
-    <line x1="275" y1="18" x2="302" y2="18" stroke="#5B3FA8" stroke-width="3"/>
-    <text x="308" y="22" font-size="12" font-weight="700" fill="#5B3FA8">t de Student (gl = ${df}, usando s)</text>
+    <line x1="255" y1="18" x2="282" y2="18" stroke="#5B3FA8" stroke-width="3"/>
+    <text x="288" y="22" font-size="12" font-weight="700" fill="#5B3FA8">t de Student (gl = ${df})</text>
 
-    <!-- Curvas -->
     <path d="${pathZ}" fill="none" stroke="#1D5B9B" stroke-width="2.3" stroke-dasharray="6,4"/>
     <path d="${pathT}" fill="none" stroke="#5B3FA8" stroke-width="3"/>
     <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="#64748B" stroke-width="1.6"/>
 
-    <!-- Comparación directa del ancho del intervalo al 95% debajo del eje -->
-    <text x="46" y="216" font-size="11.5" font-weight="700" fill="#1D5B9B">Con Z:</text>
-    <line x1="${xScale(-zCrit)}" y1="212" x2="${xScale(zCrit)}" y2="212" stroke="#1D5B9B" stroke-width="5" stroke-linecap="round"/>
+    <text x="46" y="214" font-size="11.5" font-weight="700" fill="#1D5B9B">Z:</text>
+    <line x1="${xScale(-zCrit)}" y1="210" x2="${xScale(zCrit)}" y2="210" stroke="#1D5B9B" stroke-width="5" stroke-linecap="round"/>
 
-    <text x="46" y="244" font-size="11.5" font-weight="700" fill="#5B3FA8">Con t:</text>
-    <line x1="${xScale(-tCrit)}" y1="240" x2="${xScale(tCrit)}" y2="240" stroke="#5B3FA8" stroke-width="5" stroke-linecap="round"/>
-
-    <text x="${W / 2}" y="266" text-anchor="middle" font-size="11.5" fill="#64748B">
-      ${n < 15
-        ? 'Con pocos datos, t abre más el intervalo por prudencia (colas más altas).'
-        : n <= 35
-          ? 'Con n = ' + n + ', t es ligeramente más prudente que Z, pero ya se parecen mucho.'
-          : 'Con muestra grande, la curva t prácticamente coincide con la Normal Z.'}
-    </text>
+    <text x="46" y="240" font-size="11.5" font-weight="700" fill="#5B3FA8">t:</text>
+    <line x1="${xScale(-tCrit)}" y1="236" x2="${xScale(tCrit)}" y2="236" stroke="#5B3FA8" stroke-width="5" stroke-linecap="round"/>
   `;
 }
 
@@ -1068,10 +1060,21 @@ function renderPopulationSVG() {
     ${muLineHTML}
     <line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" stroke="#475569" stroke-width="1.8"/>
     ${ticksHTML}
-    <text x="${W / 2}" y="298" text-anchor="middle" font-size="12.5" font-weight="700" fill="#475569">
-      Nivel de Estrés Laboral en los 50 000 Empleados del Sector Público (0 a 100 puntos)
+    <text x="${W / 2}" y="293" text-anchor="middle" font-size="12" font-weight="700" fill="#64748B">
+      Estrés laboral (0 – 100)
     </text>
   `;
+}
+
+function updateDecisionSummary() {
+  const box = document.getElementById('decision-summary-box');
+  if (!box) return;
+  if (state.ztChoice === 'z') {
+    box.innerHTML = `Con \\(\\sigma\\) conocida \\(\\longrightarrow\\) <strong>Normal \\(Z\\)</strong> (\\(Z^* = 1{,}96\\) al 95 %)`;
+  } else {
+    box.innerHTML = `Con \\(s\\) muestral (\\(n = ${state.sampleSize}\\)) \\(\\longrightarrow\\) <strong>\\(t\\) de Student</strong> (\\(gl = ${state.sampleSize - 1}\\))`;
+  }
+  renderAllMath();
 }
 
 /* =========================================================
@@ -1161,12 +1164,13 @@ function initEvents() {
   document.getElementById('select-n').addEventListener('change', (e) => {
     state.sampleSize = Number(e.target.value);
     updateAllViews();
+    updateDecisionSummary();
   });
 
   // Alternar zoom vs escala 0-100
   document.getElementById('btn-scale-mode').addEventListener('click', (e) => {
     state.zoomMode = !state.zoomMode;
-    e.currentTarget.textContent = state.zoomMode ? '🔍 Vista ampliada' : '📏 Escala 0–100 completa';
+    e.currentTarget.textContent = state.zoomMode ? '🔍 Zoom' : '📏 0–100';
     renderCurrentIntervalSVG();
   });
 
@@ -1196,16 +1200,8 @@ function initEvents() {
   document.querySelectorAll('.branch-card').forEach((card) => {
     card.addEventListener('click', () => {
       document.querySelectorAll('.branch-card').forEach((c) => c.classList.toggle('active', c === card));
-      const choice = card.getAttribute('data-choice');
-      const box = document.getElementById('decision-summary-box');
-      if (choice === 'z') {
-        box.innerHTML =
-          'Si un censo oficial ya te diera la <strong>σ exacta de los 50 000 empleados</strong>, usarías directamente la <strong>Normal Estándar (Z* = 1,96 al 95 %)</strong> sin grados de libertad.';
-      } else {
-        box.innerHTML =
-          `En la práctica solo medimos a los <strong>${state.sampleSize} empleados</strong> de la muestra y calculamos su desviación <strong>s</strong> → elegimos <strong>t de Student con gl = n − 1 = ${state.sampleSize - 1}</strong>.`;
-      }
-      renderAllMath();
+      state.ztChoice = card.getAttribute('data-choice');
+      updateDecisionSummary();
     });
   });
 
@@ -1240,5 +1236,6 @@ document.addEventListener('DOMContentLoaded', () => {
   generatePopulation(true);
   initEvents();
   updateAllViews();
+  updateDecisionSummary();
   renderAllMath();
 });

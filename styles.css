@@ -576,25 +576,33 @@ select {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.55rem 0.75rem;
+  padding: 0.65rem 0.75rem;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
 }
 
-.formula-item span {
-  display: block;
+.formula-label {
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--text-muted);
   margin-bottom: 0.25rem;
 }
 
+.formula-math .katex-display {
+  margin: 0.2rem 0;
+  font-size: 1.02rem;
+}
+
 .formula-substituted {
   background: var(--purple-light);
   color: #3A2575;
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.8rem;
   border-radius: var(--radius-sm);
-  font-weight: 700;
-  font-size: 0.88rem;
+  text-align: center;
+  overflow-x: auto;
 }
 
 /* DOS COLUMNAS */
@@ -933,10 +941,10 @@ input[type="range"] {
   border: 1px solid var(--border);
 }
 
-.zt-pill span {
-  display: block;
+.zt-pill-label {
   font-size: 0.78rem;
   color: var(--text-muted);
+  margin-bottom: 0.15rem;
 }
 
 .zt-pill strong {
